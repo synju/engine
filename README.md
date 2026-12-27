@@ -1,5 +1,7 @@
 # Engine
 
+How to set it all up, and how to contribute: [CONTRIBUTING.md of drone-nn](https://github.com/synju/drone-nn/blob/main/CONTRIBUTING.md).
+
 Our own game engine, in C++. It has no name yet. The plan: `~/Projects/neural-networks/drone-nn/plan.md`.
 
 ## What is where
