@@ -63,6 +63,9 @@ if the Vulkan validation layers are installed.
 - A and D: turn the joint named with `--joint`. W and S, Q and E, arrows up and down, arrows left and right: the next four, which a model can name itself (`joints` in its `.part` file). R: back to the start. F: full screen
 - It has two halves: `viewer/model.cpp` is the window and stays open, `viewer/model_show.cpp` is all the rest (`libmodel_show.so`). When that is built anew it is swapped in the open window, with the same view. Only a change of `engine/platform.h` or `.cpp` needs the window opened again
 - The panel at the left top: sliders for the joints that have a `name` in the `.part` file, under their `group`, which folds
+- Under the sliders: the versions of the model, if its folder has numbered folders in it. A new one is shown at once if the newest was being looked at.
+  A click with the right button on one is for renaming it (the file `name` in its folder) and deleting it (to the trash of the desktop).
+  They can be dragged into another order (the file `order` beside them)
 - The button at the right bottom: the camera goes round the model, as if it were on display. Click again to stop
 - A section whose file changes is swapped in while it runs, and lights up for a moment
 - `--picture file.png --from yaw,pitch --near 2 --turned 40,0,30`: one picture without a window

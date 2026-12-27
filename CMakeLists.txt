@@ -77,7 +77,7 @@ file(CONFIGURE OUTPUT ${PROJECT_BINARY_DIR}/shaders/surfaces.inc CONTENT "${all}
 
 add_library(engine engine/platform.cpp engine/camera.cpp engine/grid.cpp engine/image.cpp engine/press.cpp
   engine/layouts.cpp engine/stored_room.cpp engine/room.cpp engine/daylight.cpp engine/lawn.cpp engine/look.cpp engine/solid.cpp engine/movers.cpp engine/effects.cpp engine/model.cpp engine/around.cpp
-  engine/noise.cpp engine/machine.cpp engine/orbit.cpp engine/studio.cpp engine/button.cpp engine/panel.cpp ${SHADERS_MADE})
+  engine/noise.cpp engine/machine.cpp engine/orbit.cpp engine/studio.cpp engine/button.cpp engine/panel.cpp engine/pen.cpp engine/asking.cpp ${SHADERS_MADE})
 target_include_directories(engine PUBLIC ${PROJECT_SOURCE_DIR} PRIVATE ${PROJECT_BINARY_DIR})
 set_source_files_properties(engine/solid.cpp PROPERTIES COMPILE_OPTIONS -fno-rtti)       # as Jolt is built itself
 target_link_libraries(engine PRIVATE Jolt effekseer SDL3::SDL3 PNG::PNG simdjson::simdjson ${TURBOJPEG} Threads::Threads)
@@ -93,7 +93,7 @@ file(SHA256 ${PROJECT_SOURCE_DIR}/engine/platform.h platform)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS engine/platform.h)
 set_source_files_properties(viewer/model.cpp viewer/model_show.cpp PROPERTIES COMPILE_DEFINITIONS "PLATFORM=\"${platform}\"")
 add_custom_target(shaders DEPENDS ${SHADERS_MADE})
-add_library(model_show SHARED viewer/model_show.cpp engine/machine.cpp engine/studio.cpp engine/orbit.cpp engine/button.cpp engine/panel.cpp engine/noise.cpp engine/image.cpp)
+add_library(model_show SHARED viewer/model_show.cpp engine/machine.cpp engine/studio.cpp engine/orbit.cpp engine/button.cpp engine/panel.cpp engine/pen.cpp engine/asking.cpp engine/noise.cpp engine/image.cpp)
 target_include_directories(model_show PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR})
 target_link_libraries(model_show PRIVATE PNG::PNG simdjson::simdjson ${TURBOJPEG} Threads::Threads)
 target_compile_options(model_show PRIVATE $<$<CXX_COMPILER_ID:GNU>:-fno-gnu-unique>)

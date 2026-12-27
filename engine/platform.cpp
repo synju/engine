@@ -483,7 +483,7 @@ bool Window::update() {
   Input& now = inside->input;
   now.fresh.fill(false); now.press = false;
   now.mouseRight = now.mouseDown = now.wheel = 0;
-  bool open = true;
+  bool open = true, tapped = false;
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
     switch (event.type) {
@@ -498,7 +498,10 @@ bool Window::update() {
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
       case SDL_EVENT_MOUSE_BUTTON_UP:
         if (event.button.button == SDL_BUTTON_LEFT) { now.grab = event.button.down; now.press |= event.button.down; }
-        if (event.button.button == SDL_BUTTON_RIGHT) inside->hold(&Input::look, event.button.down);
+        if (event.button.button == SDL_BUTTON_RIGHT) {
+          if (!event.button.down && tapped) { SDL_PushEvent(&event); return open; }          // down and up at once, as from a touchpad: the up is for the next frame
+          inside->hold(&Input::look, event.button.down); tapped = event.button.down;
+        }
         if (event.button.button == SDL_BUTTON_MIDDLE) inside->hold(&Input::turn, event.button.down);
         break;
       case SDL_EVENT_MOUSE_MOTION:
