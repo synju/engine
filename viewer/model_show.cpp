@@ -13,6 +13,8 @@
 // "order" beside them.
 // The panel at the left top has sliders for the joints that its sections give a name; its headings fold. --fold heading: starts
 // with that one folded.
+// The panel at the right top switches the pieces that the model is made of on and off, one by one or all under a heading. --hide
+// "Head/Jaw": starts without that one; --shut heading: with that heading folded. --menus on: a picture has both panels on it.
 // --rotate on: starts with that; in a picture, on or off shows the button.
 #include <algorithm>
 #include <array>
@@ -44,6 +46,7 @@
 #include "engine/pen.h"
 #include "engine/platform.h"
 #include "engine/studio.h"
+#include "engine/switches.h"
 #include "viewer/model_show.h"
 
 namespace {
@@ -58,7 +61,9 @@ struct Wishes {
   float yaw = 50, pitch = -8, nearer = 1, moment = 2;
   std::optional<engine::Vec3> at;
   std::optional<bool> rotate;
-  std::set<std::string> folded;
+  std::set<std::string> folded, shut;
+  std::set<engine::Machine::Piece> hidden;
+  bool menus = false;
   std::optional<std::array<float, 5>> stand;
   int width = 1400, height = 1000;
 };
@@ -79,6 +84,9 @@ Wishes read(const std::vector<std::string>& words) {
     else if (word == "--near") good = std::sscanf(value.c_str(), "%f", &wishes.nearer) == 1 && wishes.nearer > 0;
     else if (word == "--version") wishes.version = value;
     else if (word == "--fold") wishes.folded.insert(value);
+    else if (word == "--shut") wishes.shut.insert(value);
+    else if (word == "--hide") { const std::size_t end = value.find('/'); good = end != std::string::npos; if (good) wishes.hidden.insert({value.substr(0, end), value.substr(end + 1)}); }
+    else if (word == "--menus") { good = value == "on" || value == "off"; wishes.menus = value == "on"; }
     else if (word == "--rotate") { good = value == "on" || value == "off"; wishes.rotate = value == "on"; }
     else if (word == "--turned") {
       for (std::size_t from = 0; good && from <= value.size();) { float one = 0; good = std::sscanf(value.c_str() + from, "%f", &one) == 1; wishes.turned.push_back(one); from = std::min(value.find(',', from), value.size()) + 1; }
@@ -209,6 +217,9 @@ static After showModel(engine::Window& window, std::vector<std::string>& words, 
     engine::Pen pen(window);
     engine::Asking asking(window, pen);
     engine::Panel panel(window, pen); panel.folded = wishes.folded;
+    engine::Switches switches(window, pen); switches.folded = wishes.shut;
+    std::set<engine::Machine::Piece> hidden = wishes.hidden;          // also what another version has and this one does not
+    std::vector<engine::Switches::Switch> pieces;
     const auto start = [&](float nearer = 1) { const engine::Box box = model->around(); orbit.start(wishes.at.value_or((box.low + box.high) * 0.5f), length(box.high - box.low) * 0.5f / nearer, wishes.yaw * DEGREE, wishes.pitch * DEGREE); };
 
     using Clock = std::chrono::steady_clock;
@@ -240,6 +251,17 @@ static After showModel(engine::Window& window, std::vector<std::string>& words, 
       for (const auto& [path, section] : model->sections()) for (const auto& one : section.joints) add(one);
       for (Turned& one : now) one.by = std::clamp(one.by, one.joint.least, one.joint.most);
       joints = std::move(now);
+    };
+    // All that something is made of, in the order its sections name them.
+    const auto listPieces = [&] {
+      std::vector<engine::Machine::Piece> order; std::set<engine::Machine::Piece> used;
+      for (const auto& [path, section] : model->sections()) {
+        for (const auto& one : section.pieces) if (std::find(order.begin(), order.end(), one) == order.end()) order.push_back(one);
+        for (const auto& one : section.groups) used.insert(section.pieces[one.piece]);
+      }
+      pieces.clear();
+      for (const auto& one : order) if (used.contains(one)) pieces.push_back({one[0], one[1], !hidden.contains(one)});
+      model->hide(hidden);
     };
     const auto sliders = [&] {
       std::vector<engine::Panel::Slider> made;
@@ -288,7 +310,7 @@ static After showModel(engine::Window& window, std::vector<std::string>& words, 
           model = std::move(next); version = coming; expected = all; trouble.clear();
           numbers.clear(); fresh.clear();
           for (const auto& [path, section] : model->sections()) numbers[path] = static_cast<std::uint32_t>(section.mesh.number);
-          listJoints(); turn(); view = true; window.title(title);
+          listJoints(); listPieces(); turn(); view = true; window.title(title);
           std::printf("Version %s\n", version.c_str()); std::fflush(stdout);
         }
       }
@@ -302,7 +324,7 @@ static After showModel(engine::Window& window, std::vector<std::string>& words, 
           numbers[path] = mesh;
           if (there) { fresh[path] = 1; window.title(title + " - new: " + nameOf(path)); std::printf("New: %s\n", nameOf(path).c_str()); std::fflush(stdout); }
         }
-        if (there || machine.sections().size() >= expected) listJoints();
+        if (there || machine.sections().size() >= expected) { listJoints(); listPieces(); }
         turn();
         if (!there && machine.sections().size() >= expected) { there = true; start(wishes.nearer); if (wishes.stand) orbit.stand(*wishes.stand); }
       }
@@ -312,7 +334,7 @@ static After showModel(engine::Window& window, std::vector<std::string>& words, 
       if (still) {
         engine::Texture done;
         const float shape = static_cast<float>(window.width()) / static_cast<float>(window.height());
-        window.draw([&](engine::Frame& frame) { done = studio.draw(frame, machine, orbit.eye(shape), wishes.moment, true, {}); if (wishes.rotate) rotate.draw(frame, done); frame.show(done); });
+        window.draw([&](engine::Frame& frame) { done = studio.draw(frame, machine, orbit.eye(shape), wishes.moment, true, {}); if (wishes.menus) { panel.draw(frame, done, sliders(), {"Versions", called, static_cast<std::size_t>(std::find(versions.begin(), versions.end(), version) - versions.begin())}); switches.draw(frame, done, pieces); } if (wishes.rotate) rotate.draw(frame, done); frame.show(done); });
         engine::writePng(wishes.picture, window.width(), window.height(), window.dots(done));
         return After::Closed;
       }
@@ -324,6 +346,8 @@ static After showModel(engine::Window& window, std::vector<std::string>& words, 
         for (const auto& one : wishes.joints) { words.push_back("--joint"); words.push_back(one.bone + ":" + one.axis + ":" + number(one.least) + ":" + number(one.most)); }
         if (!version.empty() && version != newestOf(versions)) { words.push_back("--version"); words.push_back(version); }
         for (const std::string& one : panel.folded) { words.push_back("--fold"); words.push_back(one); }
+        for (const std::string& one : switches.folded) { words.push_back("--shut"); words.push_back(one); }
+        for (const auto& one : hidden) { words.push_back("--hide"); words.push_back(one[0] + "/" + one[1]); }
         std::string turns;
         for (const Turned& one : joints) turns += (turns.empty() ? "" : ",") + number(one.by);
         if (!turns.empty()) { words.push_back("--turned"); words.push_back(turns); }
@@ -359,9 +383,15 @@ static After showModel(engine::Window& window, std::vector<std::string>& words, 
       }
       if (panelled.picked || panelled.from) list = listed();          // so that this frame has it already
       if (panelled.moved) turn();
+      const engine::Switches::Answer switched = switches.update(input, pieces);
+      if (switched.switched) {
+        for (const auto& one : pieces) if (one.on) hidden.erase({one.group, one.name}); else hidden.insert({one.group, one.name});
+        machine.hide(hidden); moved = true;       // its shadow changes too
+      }
+      view |= switched.looks;
       view |= panelled.looks;
       engine::Input rest = input;
-      if (panel.under()) rest.wheel = 0;          // the wheel over the panel is not meant for the model
+      if (panel.under() || switches.under()) rest.wheel = 0;          // the wheel over a panel is not meant for the model
       view |= orbit.update(rest, window.width(), window.height(), seconds, [&](engine::Vec3 from, engine::Vec3 way) { return machine.hit(from, way); });
       view |= rotate.update(input);
       if (rotate.on && !input.turn) { orbit.round(ROUND * DEGREE * seconds); view = true; }      // held by hand, it waits
@@ -380,7 +410,7 @@ static After showModel(engine::Window& window, std::vector<std::string>& words, 
       const float shape = static_cast<float>(wide) / static_cast<float>(std::max(high, 1));
       const bool shadows = moved;
       bool drawn = false;
-      window.draw([&](engine::Frame& frame) { const engine::Texture done = studio.draw(frame, machine, orbit.eye(shape), moment, shadows, fresh); panel.draw(frame, done, slides, list); rotate.draw(frame, done); asking.draw(frame, done); frame.show(done); drawn = true; });
+      window.draw([&](engine::Frame& frame) { const engine::Texture done = studio.draw(frame, machine, orbit.eye(shape), moment, shadows, fresh); panel.draw(frame, done, slides, list); switches.draw(frame, done, pieces); rotate.draw(frame, done); asking.draw(frame, done); frame.show(done); drawn = true; });
       if (drawn) view = moved = false;
     }
   } catch (const std::exception& problem) {

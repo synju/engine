@@ -107,7 +107,7 @@ void Studio::shapes(Picture& picture, const Machine& machine, const Mat4& view) 
   for (const auto& [path, section] : machine.sections()) {
     picture.use(section.mesh);
     for (const Machine::Group& one : section.groups) {
-      if (section.matters[one.matter].kind == Machine::Kind::Glass) continue;
+      if (one.hidden || section.matters[one.matter].kind == Machine::Kind::Glass) continue;
       const Placed place{view, machine.place(one.bone)};
       picture.forCorners(0, &place, sizeof place);
       picture.draw(one.first, one.many);
@@ -166,7 +166,7 @@ Texture Studio::draw(Frame& frame, const Machine& machine, const Eye& eye, doubl
       picture.use(section.mesh);
       for (const Machine::Group& one : section.groups) {
         const Machine::Matter& made = section.matters[one.matter];
-        if ((made.kind == Machine::Kind::Glass) != clear) continue;
+        if (one.hidden || (made.kind == Machine::Kind::Glass) != clear) continue;
         Matter matter{four(made.tone, static_cast<float>(made.kind)), four(made.edge, made.rough), {made.wear, made.seed, made.glow, (made.kind == Machine::Kind::Coat ? made.broad : made.brushed) ? 1.0f : 0.0f}, {}, {0, 0, 0, lit == fresh.end() ? 0 : lit->second}};
         Texture dots = nothing;
         for (const Machine::Screen& screen : section.screens) if (screen.matter == one.matter) {

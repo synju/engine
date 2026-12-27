@@ -3,6 +3,7 @@
 #include <simdjson.h>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -109,6 +110,12 @@ Machine::Read Machine::read(const std::string& path) {
     const Kind known = kind == KINDS.end() ? Kind::Plain : kind->second;       // something newer than this engine: better plain than not there
     section.matters.push_back({known == Kind::Plain && yes(one, "grain") ? Kind::Plastic : known, three(one, "tone"), three(one, "edge"), number(one, "rough", 0.5f), number(one, "wear"), number(one, "seed"), number(one, "glow"), yes(one, "brushed"), yes(one, "broad")});
   }
+  if (simdjson::dom::array pieces; about["pieces"].get(pieces) == simdjson::SUCCESS) for (const Element one : pieces) section.pieces.push_back({std::string(std::string_view(one.at(0))), std::string(std::string_view(one.at(1)))});
+  // What has no name of its own goes by that of its file.
+  const std::size_t from = path.find_last_of('/') + 1, named = section.pieces.size();
+  std::string file = path.substr(from, path.find_last_of('.') - from);
+  if (!file.empty()) file[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(file[0])));
+  section.pieces.push_back({"Parts", file});
   for (const Element one : about["groups"]) {
     Group group{numbers.at(std::string(std::string_view(one["bone"]))), std::uint64_t(one["look"]), static_cast<std::uint32_t>(std::uint64_t(one["first"])), static_cast<std::uint32_t>(std::uint64_t(one["many"])), {{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}};
     if (group.matter >= section.matters.size() || std::size_t{group.first} + group.many > section.triangles.size()) throw std::runtime_error(path + " asks for more than it has");
@@ -116,6 +123,8 @@ Machine::Read Machine::read(const std::string& path) {
       const Vec3 p = placeOf(section.corners[section.triangles[k]]); Vec3 &low = group.box.low, &high = group.box.high;
       low = {std::min(low.x, p.x), std::min(low.y, p.y), std::min(low.z, p.z)}; high = {std::max(high.x, p.x), std::max(high.y, p.y), std::max(high.z, p.z)};
     }
+    const float piece = number(one, "piece", -1);
+    group.piece = piece >= 0 && piece < static_cast<float>(named) ? static_cast<std::size_t>(piece) : named;
     section.groups.push_back(group);
   }
   for (const Element one : about["screens"]) {
@@ -150,7 +159,7 @@ void Machine::take(const std::string& path, Read made) {
     if (!made.ends[k].empty()) { const Bone& now = made.bones[k]; one.end = bone(made.ends[k]); one.a = now.a; one.b = now.b; one.bow = now.bow; one.into = now.into; one.longness = now.longness; }
   }
   Section& section = made.section;
-  for (Group& one : section.groups) one.bone = number_[static_cast<std::size_t>(one.bone)];
+  for (Group& one : section.groups) { one.bone = number_[static_cast<std::size_t>(one.bone)]; one.hidden = hidden.contains(section.pieces[one.piece]); }
   section.mesh = window.mesh(section.corners, section.triangles);
   for (Screen& one : section.screens) {
     one.texture = window.texture({.width = one.wide, .height = one.high * one.frames, .dots = Dots::Plain});
@@ -182,6 +191,11 @@ bool Machine::update(float seconds) {
     coming.emplace(path, std::async(std::launch::async, read, path));
   }
   return news;
+}
+
+void Machine::hide(const std::set<Piece>& those) {
+  hidden = those;
+  for (auto& [path, section] : all) for (Group& one : section.groups) one.hidden = hidden.contains(section.pieces[one.piece]);
 }
 
 void Machine::turn(const std::string& name, Vec3 by) {
@@ -249,7 +263,7 @@ Box Machine::around() const {
 std::optional<float> Machine::hit(Vec3 from, Vec3 way) const {
   float best = std::numeric_limits<float>::max();
   for (const auto& [path, section] : all) for (const Group& one : section.groups) {
-    if (place(one.bone).side[3] != 0) continue;    // what is behind a cable is near enough
+    if (one.hidden || place(one.bone).side[3] != 0) continue;    // what is behind a cable is near enough
     const Vec3 a = back(place(one.bone).body, from, 1), b = back(place(one.bone).body, way, 0);
     if (!through(one.box, a, b)) continue;
     for (std::uint32_t k = one.first; k < one.first + one.many; k += 3) {
