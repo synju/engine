@@ -6,6 +6,7 @@
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/RayCast.h>
@@ -241,6 +242,13 @@ bool Solid::ready(Vec3 at, float reach) const {
   const std::lock_guard held(inside->lock);
   for (std::size_t k = 0; k < inside->state.size(); k++) if (inside->state[k] < 2 && holds(inside->room.pieces[k], at, reach)) return false;
   return true;
+}
+
+float Solid::reach(Vec3 start, Vec3 way, float limit, int without) const {
+  const JPH::RRayCast cast{to(start), to(way * limit)};
+  JPH::RayCastResult hit;
+  const JPH::IgnoreSingleBodyFilter others(inside->things.at(static_cast<std::size_t>(without)));
+  return inside->world.GetNarrowPhaseQuery().CastRay(cast, hit, {}, {}, others) ? hit.mFraction * limit : limit;
 }
 
 std::optional<Solid::Met> Solid::ray(Vec3 start, Vec3 way, float limit) const {

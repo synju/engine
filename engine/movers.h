@@ -6,6 +6,7 @@
 #include <optional>
 #include <vector>
 
+#include "engine/cloud.h"
 #include "engine/room.h"
 #include "engine/solid.h"
 
@@ -52,6 +53,7 @@ public:
   std::vector<Beam> beams;                        // BEAMS at most
   std::vector<Beam> spots;                        // SPOTS at most: beams in which nothing casts a shadow. They just end where they reach
   std::vector<Ball> dark;                         // DARK at most
+  const Cloud* cloud = nullptr;                   // points to show in the room; it has to stay
   bool moved = true;                              // since it was last drawn; Look puts it back
 
   const std::vector<int>& materials() const { return used; }

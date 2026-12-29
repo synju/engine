@@ -152,7 +152,7 @@ void cutOuterWall(Cut& m, int v, const Sizes& s) {
       for (const int side : {-1, 1}) m.box({0.08, 0.022, h + (door ? 0 : 0.08)}, {x + side * (w / 2 + 0.036), FACE + 0.007, hz - (door ? 0 : 0.08)}, trim, 0.002);
       m.box({w + 0.2, 0.034, 0.1}, {x, FACE + 0.011, hz + h - 0.003}, trim, 0.002);
     } else if (v == 0 || v == 1 || v == 8 || v == 5) m.box({w + 0.34, 0.03, 0.15}, {x, FACE - 0.009, hz + h - 0.002}, concrete(), 0.002);      // a lintel
-    if (door) m.box({w - 0.004, SKIN + 0.012, 0.03}, {x, middle + 0.004, hz - 0.03}, concrete(0.8), 0.002);       // over the joint between floor and ground
+    if (door) m.box({w - 0.004, SKIN + 0.012, 0.03}, {x, middle + 0.004, hz - 0.027}, concrete(0.8), 0.002);      // over the joint between floor and ground, and 3 mm above both
     else m.box({w + 0.1, 0.145, 0.045}, {x, FACE - 0.022, hz - 0.043}, hard ? concrete() : trim, 0.003);
   }
 }

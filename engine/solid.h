@@ -49,6 +49,8 @@ public:
   /** What a straight line meets of the room, in way * limit at most. point: a corner of what was met, by its number in the room's file. */
   struct Met { float far; std::uint32_t point; };
   std::optional<Met> ray(Vec3 from, Vec3 way, float limit) const;
+  /** The same of everything, what moves too, but one thing: how far until there is something, `limit` for nothing. */
+  float reach(Vec3 from, Vec3 way, float limit, int without) const;
   float free(Vec3 from, Vec3 way, float limit) const { const auto met = ray(from, way, limit); return met ? met->far : limit; }
 
   int add(const Feel& form, Vec3 at, const Turn& turn);

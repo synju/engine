@@ -33,6 +33,12 @@ constexpr std::uint32_t MARK_AT[] = {
 constexpr std::uint32_t MARK[] = {
 #include "shaders/mark.frag.inc"
 };
+constexpr std::uint32_t POINTS_AT[] = {
+#include "shaders/points.vert.inc"
+};
+constexpr std::uint32_t POINTS[] = {
+#include "shaders/points.frag.inc"
+};
 constexpr std::uint32_t BLADES[] = {
 #include "shaders/lawn.vert.inc"
 };
@@ -158,6 +164,7 @@ Look::Look(Window& window_, Room& room_, Daylight& daylight_, const Detail& deta
   movedEarly = window.program(SOLID_MOVED, EARLY, {.corners = Corners::Mesh, .hidden = Hidden::Drawn, .depth = true, .dots = Dots::Way, .cornerValues = 2});
   movedBlind = window.program(SOLID_MOVED, NOTHING, {.corners = Corners::Mesh, .hidden = Hidden::Drawn, .depth = true, .blind = true, .samples = detail.samples, .cornerValues = 2, .colourValues = 0});
   mark = window.program(MARK_AT, MARK, {.over = Over::Cover, .hidden = Hidden::Kept, .depth = true});
+  dotted = window.program(POINTS_AT, POINTS, {.corners = Corners::Triangles, .over = Over::Cover, .hidden = Hidden::Kept, .depth = true, .cornerTextures = 1});
   solidOnly = window.program(SOLID, NOTHING, {.corners = Corners::Mesh, .hidden = Hidden::Drawn, .colour = false, .depth = true, .cornerValues = 3, .colourValues = 0});
   solidEarly = window.program(SOLID, EARLY, {.corners = Corners::Mesh, .hidden = Hidden::Drawn, .depth = true, .dots = Dots::Way, .cornerValues = 3});
   shadows = window.program(FULL, SHADOWS, {.dots = Dots::Plain, .layers = SHEETS, .colourTextures = 9, .cornerValues = 0, .colourValues = 4});
@@ -400,6 +407,21 @@ void Look::marks(Picture& picture, const Mat4& view) const {
     picture.forColours(0, &how, sizeof how);
     picture.draw(4);
   }
+}
+
+/** The dots of a cloud, all at once. As bright as the picture is exposed. */
+void Look::points(Picture& picture, const Mat4& view, const Eye& eye, float exposure) const {
+  if (!movers || !movers->cloud || !movers->cloud->many()) return;
+  const Cloud& cloud = *movers->cloud;
+  picture.use(dotted);
+  const std::array from{Read{cloud.texture(), Reads::Exact}};
+  picture.cornerTextures(0, from);
+  const float across = 2 / static_cast<float>(wide), down = 2 / static_cast<float>(high), fine = std::max(static_cast<float>(high) / 1080, 1.0f) * 1.7f;
+  const struct { Mat4 view; std::array<float, 4> from, eye, size; } where{view, four(cloud.from, cloud.far), four(eye.at, 0.04f), {cloud.large / length(eye.right), cloud.large / length(eye.up), fine * across, fine * down}};
+  picture.forCorners(0, &where, sizeof where);
+  const struct { float bright, spare[3]; } how{0.9f / std::max(exposure, 1e-6f), {}};
+  picture.forColours(0, &how, sizeof how);
+  picture.draw(static_cast<std::uint32_t>(cloud.many()) * 6);
 }
 
 /** How far a lamp sees in every way: one of those that need it, the nearest first. Until then it gives no light. */
@@ -944,6 +966,7 @@ Texture Look::draw(Frame& frame, const Eye& eye, float moment, const Room::News&
     room.glass(picture, sight, programs, [&] { begin(picture, told, false, false); });
     moving(picture, told, true);
     marks(picture, sight.view);
+    points(picture, sight.view, eye, exposure);
   });
   if (shows) shows->draw(frame, eye, open, early, fogged, daylight.now().usualLight);
   mist(frame, lens);

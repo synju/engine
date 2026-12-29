@@ -36,12 +36,12 @@ target_include_directories(effekseer SYSTEM PUBLIC ${EFFEKSEER}/Effekseer ${EFFE
 target_compile_options(effekseer PRIVATE -w)
 
 # The shaders become part of the engine, so there are no files to look for when it runs.
-set(SHADERS solid_moved.vert surface_moved.vert mark.vert mark.frag grid.vert grid.frag full.vert solid.vert solid.frag far.frag unfold.frag light.frag surface.vert lawn.vert outside.frag
+set(SHADERS solid_moved.vert surface_moved.vert mark.vert mark.frag points.vert points.frag grid.vert grid.frag full.vert solid.vert solid.frag far.frag unfold.frag light.frag surface.vert lawn.vert outside.frag
   roughen.frag early.frag shadows.frag calm.frag creases.frag even.frag plainly.frag mist.frag effect.vert effect.frag shrink.frag finish.frag smooth.frag larger.frag
   piece.vert piece.frag backdrop.frag button.frag panel.vert panel.frag)
 set(SHADERS_MADE)
 set(SHADER_PARTS engine/shaders/scene.glsl engine/shaders/common.glsl engine/shaders/lens.glsl
-  engine/shaders/shadows.glsl engine/shaders/lamps.glsl engine/shaders/folded.glsl engine/shaders/swayed.glsl engine/shaders/placed.glsl)
+  engine/shaders/shadows.glsl engine/shaders/lamps.glsl engine/shaders/folded.glsl engine/shaders/swayed.glsl engine/shaders/placed.glsl engine/shaders/points.glsl)
 file(MAKE_DIRECTORY ${PROJECT_BINARY_DIR}/shaders)
 foreach(shader ${SHADERS})
   set(made ${PROJECT_BINARY_DIR}/shaders/${shader}.inc)
@@ -76,7 +76,7 @@ endforeach()
 file(CONFIGURE OUTPUT ${PROJECT_BINARY_DIR}/shaders/surfaces.inc CONTENT "${all}const std::span<const std::uint32_t> SURFACES[] = {${list}};\n" @ONLY)
 
 add_library(engine engine/platform.cpp engine/camera.cpp engine/grid.cpp engine/image.cpp engine/press.cpp
-  engine/layouts.cpp engine/stored_room.cpp engine/room.cpp engine/daylight.cpp engine/lawn.cpp engine/look.cpp engine/solid.cpp engine/movers.cpp engine/effects.cpp engine/model.cpp engine/around.cpp
+  engine/layouts.cpp engine/stored_room.cpp engine/room.cpp engine/daylight.cpp engine/lawn.cpp engine/look.cpp engine/solid.cpp engine/movers.cpp engine/cloud.cpp engine/effects.cpp engine/model.cpp engine/around.cpp
   engine/noise.cpp engine/machine.cpp engine/orbit.cpp engine/studio.cpp engine/button.cpp engine/panel.cpp engine/pen.cpp engine/asking.cpp ${SHADERS_MADE})
 target_include_directories(engine PUBLIC ${PROJECT_SOURCE_DIR} PRIVATE ${PROJECT_BINARY_DIR})
 set_source_files_properties(engine/solid.cpp PROPERTIES COMPILE_OPTIONS -fno-rtti)       # as Jolt is built itself

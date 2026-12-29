@@ -60,6 +60,7 @@ private:
   void beamShadow(Frame& frame);
   void moving(Picture& picture, const Scene& told, bool glass) const;
   void marks(Picture& picture, const Mat4& view) const;
+  void points(Picture& picture, const Mat4& view, const Eye& eye, float exposure) const;
   void tellSways(Picture& picture) const;
   void reflect(Frame& frame);
   void mirror(Frame& frame, const Eye& eye, float seconds);
@@ -81,7 +82,7 @@ private:
   Movers* movers = nullptr;
   Effects* shows = nullptr;
   Room::Programs programs{}, lean{}, moves{};              // lean: when all shadows are known, much quicker
-  Program movedOnly, movedEarly, movedBlind, mark, solidEarly, shadows, calm, solidBlind, solidOnly, far, unfold, light, outside, roughen, creases, even, plainly, misty, shrink, finish, smooth, larger;
+  Program movedOnly, movedEarly, movedBlind, mark, dotted, solidEarly, shadows, calm, solidBlind, solidOnly, far, unfold, light, outside, roughen, creases, even, plainly, misty, shrink, finish, smooth, larger;
   Texture noise, soft, softBefore, ground, shade, sun, sunStill, sunNear, bulbs, bulbCube, bulbDepth, raw, rawPainted, rawFlat, rawDepth, rooms;       // the same size throughout
   Texture known, knownRaw, knownRough, knownEven; // the shadows of the sun and of lamps on what is seen, four in each layer: see shadows.frag
   Texture painted, paintedDepth, resolved, early, facing, creased, evened, open, fogged, shown, last;          // as large as is drawn

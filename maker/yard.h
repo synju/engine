@@ -9,8 +9,8 @@ namespace maker {
 Spot spanOn(const Face& face, double along, double low, double high);
 bool freeOn(const Face& face, double a, double b, double low, double high, double gap = 0.06);
 
-/** standing: on the ground, z is ignored. must: also without space. */
-struct Hung { std::optional<int> variant{}; bool standing = false, must = false; };
+/** standing: on the ground, z is ignored. must: also without space. lift: how much higher than the ground, for what is sunk into it. */
+struct Hung { std::optional<int> variant{}; bool standing = false, must = false; double lift = 0; };
 /** Puts it there if there is space. */
 bool hangOn(Room& room, Face& face, const std::string& name, double along, double z, const Hung& how = {});
 /** The same, anywhere on these walls. */

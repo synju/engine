@@ -48,7 +48,7 @@ bool hangOn(Room& room, Face& face, const std::string& name, double along, doubl
   const double low = how.standing ? 0.0 : z + part.low[2], high = how.standing ? part.high[2] : z + part.high[2];
   if (!how.must && (high > room.high - 0.12 || low < -0.02 || !freeOn(face, a, b, low, high))) return false;
   face.taken.push_back({a, b, low, high});
-  room.putAt(room.make(name, v), placeOn(face, along, how.standing ? -0.0115 : z, how.standing ? std::max(part.high[1], 0.0) + 0.02 : 0.0));
+  room.putAt(room.make(name, v), placeOn(face, along, how.standing ? -0.0115 + how.lift : z, how.standing ? std::max(part.high[1], 0.0) + 0.02 : 0.0));
   return true;
 }
 
@@ -86,7 +86,7 @@ void dressWalls(Room& room, std::vector<Face>& faces, const std::vector<std::pai
         hangOn(room, face, "Letter box", middle + way * (near + 0.05), 1.3);
         if (dice.random() < 0.6) hangOn(room, face, "Bench", middle - way * (near + dice.uniform(0.6, 0.9)), 0, {{}, true});
       } else if (what == What::RollUp) {
-        hangOn(room, face, "Drain", middle, 0, {{}, true, true});
+        hangOn(room, face, "Drain", middle, 0, {{}, true, true, 0.011});      // the ground has no hole for it
         if (room.high > 2.75 && !covered)
           for (const double off : dice.random() < 0.4 ? std::vector<double>{-0.7, 0.7} : std::vector<double>{0}) hangOn(room, face, "Outside lamp", middle + off, tall + 0.36, {dice.choice({1, 2}), false, true});
         hangOn(room, face, "Wall sign", middle + dice.choice({-1, 1}) * (wide / 2 + 0.45), 1.75, {2});
